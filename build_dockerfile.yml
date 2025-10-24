@@ -1,0 +1,32 @@
+---
+- name: Deploy web+DB container
+  hosts: all
+  become: yes
+  vars:
+    docker_ports:
+      - "8080:80"
+      - "3307:3306"
+  tasks:
+
+    - name: Copy Dockerfile to remote host
+      copy:
+        src: "~/Planta_Lab11/dockerfile"
+        dest: "/tmp/Dockerfile"
+
+    - name: Build Docker image
+      community.docker.docker_image:
+        name: web-db-server
+        tag: latest
+        build:
+          src: ~/Planta/Lab11/dockerfile
+          path: /tmp
+          dockerfile: dockerfile
+          state: present
+
+    - name: Run Docker container
+      community.docker.docker_container:
+        name: web-db
+        image: "web_db:latest"
+        state: started
+        restart_policy: always
+        published_ports: "{{ docker_ports }}"
